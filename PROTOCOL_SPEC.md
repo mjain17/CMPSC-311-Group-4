@@ -1,11 +1,12 @@
+
 # CMPSC 311 Final Project
-## Network Communication Protocol
+# Network Communication Protocol
 
 ## 1. Overview
 
 This document describes the communication protocol used by the chat application.
 
-The protocol defines how messages are structured, sent, and received between the client and server using sockets.
+The protocol defines how messages are structured, sent, and received between the client and server using TCP sockets.
 
 The protocol is implemented in `protocol.c` and `protocol.h`.
 
@@ -13,18 +14,18 @@ The protocol is implemented in `protocol.c` and `protocol.h`.
 
 The protocol defines four message types:
 
-| Message Type | Value | Description |
-|---|---:|---|
-| MSG_LOGIN | 1 | Client joins the chatroom |
-| MSG_CHAT | 2 | Client sends a chat message |
-| MSG_LOGOUT | 3 | Client leaves the chatroom |
-| MSG_ERROR | 4 | Server reports an error |
+| Message type | Value | Use in the chat application |
+| --- | ---: | --- |
+| `MSG_LOGIN` | 1 | The client sends its username to ask for registration. |
+| `MSG_CHAT` | 2 | The client sends chat text. The server uses this type to broadcast messages and join or leave notices. The client opens the chat window when it receives its own join notice. |
+| `MSG_LOGOUT` | 3 | The client sends empty payload to leave the chatroom. |
+| `MSG_ERROR` | 4 | The server sends an error, like a duplicate username, or a shutdown notice.     |
 
-The protocol checks the message type when sending and receiving messages. Unknown message types are rejected.
+The protocol checks message types when sending and receiving messages. Unknown message types are rejected.
 
 ## 3. Message Header
 
-Each message starts with a fixed-size header.
+Each message begins with a fixed-size header.
 
 The header is defined in `protocol.h`:
 
@@ -51,13 +52,11 @@ Each message contains two parts:
 
 The payload contains the actual message content.
 
-For example, a chat message containing "Hello" has a payload length of 5 bytes.
-
-After receiving the payload, the protocol adds a null terminator so that the message can be handled as a C string.
+For a  payload with things inside, the receiver adds a null terminator after the last byte. For example, “Hello” has a 5-byte payload. The receiver allocates 6 bytes so it can store the text as a C string.
 
 ## 5. Network Byte Ordering
 
-The protocol uses network byte ordering to make sure numeric header fields are sent in a consistent format.
+The protocol uses network byte ordering to make sure numeric header fields are transmitted consistently.
 
 The following functions are used:
 
@@ -73,11 +72,11 @@ The protocol provides two main functions:
 - `protocol_send_message()`: Sends a message header followed by its payload.
 - `protocol_receive_message()`: Receives a complete header and payload.
 
-The helper functions `send_all()` and `receive_all()` handle partial transfers. They use loops to continue sending or receiving until all requested bytes have been transferred or an error occurs.
+The helper functions `send_all()` and `receive_all()` handle partial TCP transfers by continuing until all requested bytes have been transferred or an error occurs.
 
-This is important because a socket may send or receive only part of a message at a time.
+Both helper functions also handle interrupted operations by checking `EINTR`.
 
-If an error occurs or the connection closes before the complete message is received, the function returns an error.
+The sending function uses `MSG_NOSIGNAL` to avoid generating a `SIGPIPE` signal when sending to a disconnected socket.
 
 ## 7. Payload Limit
 
@@ -97,11 +96,11 @@ The caller must release the allocated memory using `free()` after processing the
 
 For an empty payload, the returned payload pointer is `NULL`.
 
-If receiving fails after memory has been allocated, the protocol frees the allocated memory before returning an error.
+If receiving fails after memory allocation, the protocol frees the allocated memory before returning an error.
 
 ## 9. Testing
 
-The protocol was tested using `socketpair()` to create two connected local stream sockets.
+The protocol was tested using `socketpair()` to check communication between two connected sockets.
 
 The test program checks the following cases:
 
@@ -117,6 +116,6 @@ The test program checks the following cases:
 
 All nine tests completed successfully.
 
-The tests check that the protocol can send and receive messages, handle partial data transfers, reject invalid input, and enforce the maximum payload size.
+The tests confirm that the protocol can send and receive messages, handle partial TCP transfers, reject invalid input, and enforce the maximum payload size.
 
-These tests verify the protocol functions locally. The protocol will also need to be integrated and tested with the central server and client as part of the complete group application.
+The nine local tests check the protocol functions directly. On December 6, 2026, we also tested the protocol with the finished GTK client and server on two Ubuntu VMs. Both clients registered and  exchanged messages. After the client on VM B disconnected and rejoined, both windows displayed “Manan: Back online” and “Jonathan: Reconnect Confirmed”.
