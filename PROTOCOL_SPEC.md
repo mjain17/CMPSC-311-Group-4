@@ -1,12 +1,11 @@
-
 # CMPSC 311 Final Project
-# Network Communication Protocol
+## Network Communication Protocol
 
 ## 1. Overview
 
 This document describes the communication protocol used by the chat application.
 
-The protocol defines how messages are structured, sent, and received between the client and server using TCP sockets.
+The protocol defines how messages are structured, sent, and received between the client and server using sockets.
 
 The protocol is implemented in `protocol.c` and `protocol.h`.
 
@@ -21,11 +20,11 @@ The protocol defines four message types:
 | MSG_LOGOUT | 3 | Client leaves the chatroom |
 | MSG_ERROR | 4 | Server reports an error |
 
-The protocol checks message types when sending and receiving messages. Unknown message types are rejected.
+The protocol checks the message type when sending and receiving messages. Unknown message types are rejected.
 
 ## 3. Message Header
 
-Each message begins with a fixed-size header.
+Each message starts with a fixed-size header.
 
 The header is defined in `protocol.h`:
 
@@ -54,11 +53,11 @@ The payload contains the actual message content.
 
 For example, a chat message containing "Hello" has a payload length of 5 bytes.
 
-The receiver adds a null terminator after the received payload so that it can be handled as a C string.
+After receiving the payload, the protocol adds a null terminator so that the message can be handled as a C string.
 
 ## 5. Network Byte Ordering
 
-The protocol uses network byte ordering to make sure numeric header fields are transmitted consistently.
+The protocol uses network byte ordering to make sure numeric header fields are sent in a consistent format.
 
 The following functions are used:
 
@@ -74,11 +73,11 @@ The protocol provides two main functions:
 - `protocol_send_message()`: Sends a message header followed by its payload.
 - `protocol_receive_message()`: Receives a complete header and payload.
 
-The helper functions `send_all()` and `receive_all()` handle partial TCP transfers by continuing until all requested bytes have been transferred or an error occurs.
+The helper functions `send_all()` and `receive_all()` handle partial transfers. They use loops to continue sending or receiving until all requested bytes have been transferred or an error occurs.
 
-Both helper functions also handle interrupted operations by checking `EINTR`.
+This is important because a socket may send or receive only part of a message at a time.
 
-The sending function uses `MSG_NOSIGNAL` to avoid generating a `SIGPIPE` signal when sending to a disconnected socket.
+If an error occurs or the connection closes before the complete message is received, the function returns an error.
 
 ## 7. Payload Limit
 
@@ -98,11 +97,11 @@ The caller must release the allocated memory using `free()` after processing the
 
 For an empty payload, the returned payload pointer is `NULL`.
 
-If receiving fails after memory allocation, the protocol frees the allocated memory before returning an error.
+If receiving fails after memory has been allocated, the protocol frees the allocated memory before returning an error.
 
 ## 9. Testing
 
-The protocol was tested using `socketpair()` to check communication between two connected sockets.
+The protocol was tested using `socketpair()` to create two connected local stream sockets.
 
 The test program checks the following cases:
 
@@ -118,6 +117,6 @@ The test program checks the following cases:
 
 All nine tests completed successfully.
 
-The tests confirm that the protocol can send and receive messages, handle partial TCP transfers, reject invalid input, and enforce the maximum payload size.
+The tests check that the protocol can send and receive messages, handle partial data transfers, reject invalid input, and enforce the maximum payload size.
 
 These tests verify the protocol functions locally. The protocol will also need to be integrated and tested with the central server and client as part of the complete group application.
