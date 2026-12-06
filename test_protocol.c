@@ -1,5 +1,3 @@
-
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -7,7 +5,6 @@
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include <sys/wait.h>
-#include <time.h>
 
 
 #include "protocol.h"
@@ -193,7 +190,7 @@ int test_fragmented_message(void)
        }
 
 
-       nanosleep(&delay, NULL);
+       sleep(1);
 
 
        if (send(sockets[0], (char *)&sent_header + 3, 2, 0) != 2) {
@@ -201,7 +198,7 @@ int test_fragmented_message(void)
        }
 
 
-       nanosleep(&delay, NULL);
+       sleep(1);
 
 
        if (send(sockets[0], (char *)&sent_header + 5, 3, 0) != 3) {
@@ -209,7 +206,7 @@ int test_fragmented_message(void)
        }
 
 
-       nanosleep(&delay, NULL);
+       sleep(1);
 
 
        if (send(sockets[0], message, 4, 0) != 4) {
@@ -217,7 +214,7 @@ int test_fragmented_message(void)
        }
 
 
-       nanosleep(&delay, NULL);
+       sleep(1);
 
 
        if (send(sockets[0], message + 4, 7, 0) != 7) {
