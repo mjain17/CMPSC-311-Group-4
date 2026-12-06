@@ -1,9 +1,4 @@
-
-#include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-#include <errno.h>
 #include <arpa/inet.h>
 #include <sys/socket.h>
 
@@ -24,13 +19,9 @@ static int send_all(int sockfd, const void *buffer, size_t length)
 
     while (total_sent < length) {
         ssize_t bytes_sent = send(sockfd, data + total_sent,
-                                  length - total_sent, MSG_NOSIGNAL);
+                                  length - total_sent, 0);
 
         if (bytes_sent < 0) {
-            if (errno == EINTR) {
-                continue;
-            }
-
             return -1;
         }
 
@@ -54,10 +45,6 @@ static int receive_all(int sockfd, void *buffer, size_t length)
                                       length - total_received, 0);
 
         if (bytes_received < 0) {
-            if (errno == EINTR) {
-                continue;
-            }
-
             return -1;
         }
 
@@ -149,3 +136,5 @@ int protocol_receive_message(int sockfd, struct MessageHeader *header,
     }
 
     return 0;
+
+}
